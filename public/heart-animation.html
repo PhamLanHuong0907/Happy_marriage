@@ -2,7 +2,9 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>Vũ trụ trái tim - MINH IT</title>
+<title>TRĂM NĂM HẠNH PHÚC</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+
 <style>
   html, body {
     margin: 0;
@@ -10,6 +12,7 @@
     background: black;
     overflow: hidden;
     height: 100%;
+    font-family: 'Arial', sans-serif;
   }
   canvas {
     position: absolute;
@@ -20,6 +23,51 @@
   #heartCanvas { z-index: 0; }      /* vòng chữ tim */
   #pinkboard { z-index: 1; pointer-events: none; } /* tim lớn */
   #flyingHearts { z-index: 2; pointer-events: none; } /* tim bay */
+
+  /* --- PHẦN STYLE CHO TÊN (MỚI THÊM) --- */
+  .name-container {
+    position: absolute;
+    /* Căn chỉnh vị trí chiều cao để ngang hàng với trái tim */
+    /* Trái tim trong code gốc nằm ở vị trí (height/2 - 150px), nên ta chỉnh top khoảng 35-40% là đẹp */
+    top: 38%; 
+    left: 0;
+    width: 100%;
+    z-index: 10; /* Nằm đè lên canvas */
+    pointer-events: none; /* Để không chặn click chuột vào nút nhạc */
+    display: flex;
+    justify-content: space-between; /* Đẩy 2 tên ra 2 đầu */
+    padding: 0 10%; /* Khoảng cách từ lề màn hình vào */
+    box-sizing: border-box;
+  }
+
+  .couple-name {
+    font-family: 'Great Vibes', cursive; /* Font thư pháp */
+    font-size: 5vw; /* Kích thước chữ linh hoạt theo màn hình */
+    color: #ff99cc; /* Màu hồng giống màu tim */
+    /* Hiệu ứng phát sáng Neon giống hình mẫu */
+    text-shadow: 0 0 5px #fff, 0 0 10px #ff00de, 0 0 20px #ff00de, 0 0 40px #ff00de;
+    font-weight: normal;
+    white-space: nowrap;
+  }
+
+  /* Tên Ngọc Sơn bên trái */
+  .name-left {
+    transform: rotate(0deg); /* Nghiêng nhẹ lên phía trên */
+    text-align: right;
+  }
+
+  /* Tên Quỳnh Xuân bên phải */
+  .name-right {
+    transform: rotate(0deg); /* Nghiêng nhẹ lên phía trên */
+    text-align: left;
+  }
+
+  /* Responsive cho điện thoại: Giảm cỡ chữ */
+  @media (max-width: 768px) {
+    .couple-name { font-size: 35px; }
+    .name-container { padding: 0 20px; top: 40%; }
+  }
+  /* --- KẾT THÚC PHẦN STYLE TÊN --- */
 
   /* 🎵 Nút điều khiển nhạc */
   #musicControl {
@@ -52,23 +100,23 @@
 </head>
 <body>
 
-<!-- 🌌 Nền sao -->
 <canvas id="starCanvas"></canvas>
 
-<!-- 💞 Vòng trái tim + trái tim lớn -->
 <canvas id="heartCanvas"></canvas>
 <canvas id="pinkboard"></canvas>
 
-<!-- 💫 Tim nhỏ bay lên -->
 <canvas id="flyingHearts"></canvas>
 
-<!-- 🎵 Nhạc nền -->
+<div class="name-container">
+  <div class="couple-name name-left">Ngọc Sơn</div>
+  <div class="couple-name name-right">Quỳnh Xuân</div>
+</div>
+
 <audio id="bgMusic" loop>
   <source src="love.mp3" type="audio/mpeg">
   Trình duyệt của bạn không hỗ trợ âm thanh.
 </audio>
 
-<!-- 🔘 Nút bật/tắt nhạc -->
 <div id="musicControl" title="Bật/Tắt nhạc">
   <svg id="musicIcon" viewBox="0 0 24 24">
     <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>
@@ -126,7 +174,7 @@ resizeR();
 window.addEventListener("resize", resizeR);
 
 const tiltAngle = 40 * Math.PI / 180;
-const ringTexts = ["Chúc mọi người trung thu này", "Trung thu vui vẻ, đoàn viên", "Trung thu mọi điều như ý "];
+const ringTexts = ["Chúc hai bạn trăm năm hạnh phúc", "Ngọt ngào, viên mãn", "Bên nhau trọn đời"];
 const rings = [];
 
 for (let r = 0; r < ringTexts.length; r++) {
