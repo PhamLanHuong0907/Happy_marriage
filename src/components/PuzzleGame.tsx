@@ -27,8 +27,8 @@ const db = getDatabase(app);
 // ĐỔI SANG SESSION 04 ĐỂ RESET HOÀN TOÀN DỮ LIỆU CŨ BỊ LỖI
 const GAME_SESSION_ID = "wedding_session_07";
 
-const GRID_COLS = 4; 
-const GRID_ROWS = 3;
+const GRID_COLS = 10; 
+const GRID_ROWS = 6;
 const TOTAL_PIECES = GRID_COLS * GRID_ROWS;
 const PIECES_PER_PLAYER = TOTAL_PIECES / 2; // 30 mảnh
 const GAME_TIME = 30 * 60;
