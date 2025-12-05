@@ -10,11 +10,133 @@ interface PuzzlePiece {
   currentPosition: number | null;
   imageX: number;
   imageY: number;
+  clipPath: string;
+  offsetX: number;
+  offsetY: number;
 }
 
 const GRID_COLS = 4;
 const GRID_ROWS = 3;
-const GAME_TIME = 30 * 60; // 30 minutes in seconds
+const GAME_TIME = 30 * 60;
+const TAB_SIZE = 0.2; // Tab size as percentage of piece size
+
+// Generate jigsaw clip path for a piece
+const generateJigsawPath = (
+  row: number,
+  col: number,
+  totalRows: number,
+  totalCols: number,
+  pieceWidth: number,
+  pieceHeight: number
+): { path: string; offsetX: number; offsetY: number; fullWidth: number; fullHeight: number } => {
+  const tabW = pieceWidth * TAB_SIZE;
+  const tabH = pieceHeight * TAB_SIZE;
+  
+  // Determine which edges have tabs (outward) or slots (inward)
+  // Use consistent pattern based on position
+  const hasTop = row > 0;
+  const hasBottom = row < totalRows - 1;
+  const hasLeft = col > 0;
+  const hasRight = col < totalCols - 1;
+  
+  // Tab direction: alternate pattern for interlocking
+  const topOut = hasTop && (row + col) % 2 === 0;
+  const bottomOut = hasBottom && (row + col + 1) % 2 === 0;
+  const leftOut = hasLeft && (row + col) % 2 === 1;
+  const rightOut = hasRight && (row + col + 1) % 2 === 1;
+
+  // Calculate offsets for pieces with outward tabs
+  const offsetX = leftOut ? tabW : 0;
+  const offsetY = topOut ? tabH : 0;
+  const fullWidth = pieceWidth + (leftOut ? tabW : 0) + (rightOut ? tabW : 0);
+  const fullHeight = pieceHeight + (topOut ? tabH : 0) + (bottomOut ? tabH : 0);
+
+  // Starting position accounting for offset
+  const startX = leftOut ? tabW : 0;
+  const startY = topOut ? tabH : 0;
+
+  let path = `M ${startX} ${startY} `;
+
+  // Top edge
+  if (hasTop) {
+    const midX = startX + pieceWidth / 2;
+    if (topOut) {
+      // Outward tab
+      path += `L ${midX - tabW} ${startY} `;
+      path += `C ${midX - tabW} ${startY - tabH * 0.5}, ${midX - tabW * 0.5} ${startY - tabH}, ${midX} ${startY - tabH} `;
+      path += `C ${midX + tabW * 0.5} ${startY - tabH}, ${midX + tabW} ${startY - tabH * 0.5}, ${midX + tabW} ${startY} `;
+      path += `L ${startX + pieceWidth} ${startY} `;
+    } else {
+      // Inward slot
+      path += `L ${midX - tabW} ${startY} `;
+      path += `C ${midX - tabW} ${startY + tabH * 0.5}, ${midX - tabW * 0.5} ${startY + tabH}, ${midX} ${startY + tabH} `;
+      path += `C ${midX + tabW * 0.5} ${startY + tabH}, ${midX + tabW} ${startY + tabH * 0.5}, ${midX + tabW} ${startY} `;
+      path += `L ${startX + pieceWidth} ${startY} `;
+    }
+  } else {
+    path += `L ${startX + pieceWidth} ${startY} `;
+  }
+
+  // Right edge
+  if (hasRight) {
+    const midY = startY + pieceHeight / 2;
+    const rightX = startX + pieceWidth;
+    if (rightOut) {
+      path += `L ${rightX} ${midY - tabH} `;
+      path += `C ${rightX + tabW * 0.5} ${midY - tabH}, ${rightX + tabW} ${midY - tabH * 0.5}, ${rightX + tabW} ${midY} `;
+      path += `C ${rightX + tabW} ${midY + tabH * 0.5}, ${rightX + tabW * 0.5} ${midY + tabH}, ${rightX} ${midY + tabH} `;
+      path += `L ${rightX} ${startY + pieceHeight} `;
+    } else {
+      path += `L ${rightX} ${midY - tabH} `;
+      path += `C ${rightX - tabW * 0.5} ${midY - tabH}, ${rightX - tabW} ${midY - tabH * 0.5}, ${rightX - tabW} ${midY} `;
+      path += `C ${rightX - tabW} ${midY + tabH * 0.5}, ${rightX - tabW * 0.5} ${midY + tabH}, ${rightX} ${midY + tabH} `;
+      path += `L ${rightX} ${startY + pieceHeight} `;
+    }
+  } else {
+    path += `L ${startX + pieceWidth} ${startY + pieceHeight} `;
+  }
+
+  // Bottom edge
+  if (hasBottom) {
+    const midX = startX + pieceWidth / 2;
+    const bottomY = startY + pieceHeight;
+    if (bottomOut) {
+      path += `L ${midX + tabW} ${bottomY} `;
+      path += `C ${midX + tabW} ${bottomY + tabH * 0.5}, ${midX + tabW * 0.5} ${bottomY + tabH}, ${midX} ${bottomY + tabH} `;
+      path += `C ${midX - tabW * 0.5} ${bottomY + tabH}, ${midX - tabW} ${bottomY + tabH * 0.5}, ${midX - tabW} ${bottomY} `;
+      path += `L ${startX} ${bottomY} `;
+    } else {
+      path += `L ${midX + tabW} ${bottomY} `;
+      path += `C ${midX + tabW} ${bottomY - tabH * 0.5}, ${midX + tabW * 0.5} ${bottomY - tabH}, ${midX} ${bottomY - tabH} `;
+      path += `C ${midX - tabW * 0.5} ${bottomY - tabH}, ${midX - tabW} ${bottomY - tabH * 0.5}, ${midX - tabW} ${bottomY} `;
+      path += `L ${startX} ${bottomY} `;
+    }
+  } else {
+    path += `L ${startX} ${startY + pieceHeight} `;
+  }
+
+  // Left edge
+  if (hasLeft) {
+    const midY = startY + pieceHeight / 2;
+    if (leftOut) {
+      path += `L ${startX} ${midY + tabH} `;
+      path += `C ${startX - tabW * 0.5} ${midY + tabH}, ${startX - tabW} ${midY + tabH * 0.5}, ${startX - tabW} ${midY} `;
+      path += `C ${startX - tabW} ${midY - tabH * 0.5}, ${startX - tabW * 0.5} ${midY - tabH}, ${startX} ${midY - tabH} `;
+      path += `L ${startX} ${startY} `;
+    } else {
+      path += `L ${startX} ${midY + tabH} `;
+      path += `C ${startX + tabW * 0.5} ${midY + tabH}, ${startX + tabW} ${midY + tabH * 0.5}, ${startX + tabW} ${midY} `;
+      path += `C ${startX + tabW} ${midY - tabH * 0.5}, ${startX + tabW * 0.5} ${midY - tabH}, ${startX} ${midY - tabH} `;
+      path += `L ${startX} ${startY} `;
+    }
+  } else {
+    path += `L ${startX} ${startY} `;
+  }
+
+  path += "Z";
+
+  return { path, offsetX, offsetY, fullWidth, fullHeight };
+};
 
 export const PuzzleGame = () => {
   const [gameState, setGameState] = useState<"waiting" | "playing" | "submitted" | "success">("waiting");
@@ -25,10 +147,8 @@ export const PuzzleGame = () => {
   const [player2Board, setPlayer2Board] = useState<(number | null)[]>(Array(GRID_COLS * GRID_ROWS / 2).fill(null));
   const [draggedPiece, setDraggedPiece] = useState<{ piece: PuzzlePiece; player: 1 | 2 } | null>(null);
   const [imageLoaded, setImageLoaded] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
 
-  // Load and process image
   useEffect(() => {
     const img = new Image();
     img.onload = () => {
@@ -38,28 +158,33 @@ export const PuzzleGame = () => {
     img.src = weddingImage;
   }, []);
 
-  // Initialize puzzle pieces
   const initializePuzzle = useCallback(() => {
     if (!imageRef.current) return;
 
     const pieceWidth = imageRef.current.width / GRID_COLS;
     const pieceHeight = imageRef.current.height / GRID_ROWS;
-    const totalPieces = GRID_COLS * GRID_ROWS;
-    const halfPieces = totalPieces / 2;
+    const halfPieces = (GRID_COLS * GRID_ROWS) / 2;
 
-    // Left half pieces (for player 1)
     const leftPieces: PuzzlePiece[] = [];
-    // Right half pieces (for player 2)
     const rightPieces: PuzzlePiece[] = [];
 
     for (let row = 0; row < GRID_ROWS; row++) {
       for (let col = 0; col < GRID_COLS; col++) {
+        const { path, offsetX, offsetY } = generateJigsawPath(
+          row, col, GRID_ROWS, GRID_COLS, pieceWidth, pieceHeight
+        );
+
         const piece: PuzzlePiece = {
           id: row * GRID_COLS + col,
-          correctPosition: col < GRID_COLS / 2 ? row * (GRID_COLS / 2) + col : row * (GRID_COLS / 2) + (col - GRID_COLS / 2),
+          correctPosition: col < GRID_COLS / 2 
+            ? row * (GRID_COLS / 2) + col 
+            : row * (GRID_COLS / 2) + (col - GRID_COLS / 2),
           currentPosition: null,
-          imageX: col * pieceWidth,
-          imageY: row * pieceHeight,
+          imageX: col * pieceWidth - offsetX,
+          imageY: row * pieceHeight - offsetY,
+          clipPath: path,
+          offsetX,
+          offsetY,
         };
 
         if (col < GRID_COLS / 2) {
@@ -70,7 +195,6 @@ export const PuzzleGame = () => {
       }
     }
 
-    // Shuffle pieces
     const shuffledLeft = [...leftPieces].sort(() => Math.random() - 0.5);
     const shuffledRight = [...rightPieces].sort(() => Math.random() - 0.5);
 
@@ -80,7 +204,6 @@ export const PuzzleGame = () => {
     setPlayer2Board(Array(halfPieces).fill(null));
   }, []);
 
-  // Timer
   useEffect(() => {
     if (gameState !== "playing") return;
 
@@ -117,18 +240,15 @@ export const PuzzleGame = () => {
     const setBoard = player === 1 ? setPlayer1Board : setPlayer2Board;
     const setPieces = player === 1 ? setPlayer1Pieces : setPlayer2Pieces;
 
-    // Check if slot is empty
     if (board[slotIndex] !== null) {
       setDraggedPiece(null);
       return;
     }
 
-    // Update board
     const newBoard = [...board];
     newBoard[slotIndex] = piece.id;
     setBoard(newBoard);
 
-    // Update piece position
     const newPieces = pieces.map((p) =>
       p.id === piece.id ? { ...p, currentPosition: slotIndex } : p
     );
@@ -159,7 +279,6 @@ export const PuzzleGame = () => {
   const handleSubmit = () => {
     setGameState("submitted");
     
-    // Check if puzzle is correctly assembled
     setTimeout(() => {
       const player1Correct = player1Pieces.every(
         (p) => p.currentPosition === p.correctPosition
@@ -186,33 +305,6 @@ export const PuzzleGame = () => {
     return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
-  const renderPuzzlePiece = (piece: PuzzlePiece, width: number, height: number) => {
-    if (!imageRef.current) return null;
-
-    const pieceWidth = imageRef.current.width / GRID_COLS;
-    const pieceHeight = imageRef.current.height / GRID_ROWS;
-
-    return (
-      <div
-        className="puzzle-piece relative overflow-hidden"
-        style={{ width, height }}
-        draggable
-        onDragStart={() => {}}
-      >
-        <div
-          className="absolute"
-          style={{
-            width: imageRef.current.width * (width / pieceWidth),
-            height: imageRef.current.height * (height / pieceHeight),
-            backgroundImage: `url(${weddingImage})`,
-            backgroundSize: `${imageRef.current.width * (width / pieceWidth)}px ${imageRef.current.height * (height / pieceHeight)}px`,
-            backgroundPosition: `-${piece.imageX * (width / pieceWidth)}px -${piece.imageY * (height / pieceHeight)}px`,
-          }}
-        />
-      </div>
-    );
-  };
-
   if (gameState === "success") {
     return (
       <div className="fixed inset-0 z-50">
@@ -227,7 +319,6 @@ export const PuzzleGame = () => {
 
   return (
     <div className="min-h-screen bg-gradient-soft py-8 px-4">
-      {/* Header */}
       <div className="text-center mb-8 animate-fade-in">
         <h1 className="romantic-title mb-4">💕 Ghép Hình Tình Yêu 💕</h1>
         <p className="romantic-subtitle">Trò chơi đám cưới - Ghép 2 nửa yêu thương</p>
@@ -241,18 +332,18 @@ export const PuzzleGame = () => {
             </div>
             <h2 className="font-serif text-2xl mb-4 text-foreground">Hướng dẫn chơi</h2>
             <div className="text-muted-foreground space-y-2 mb-6">
-              <p>🧩 Ảnh sẽ được chia làm 2 phần cho 2 người chơi</p>
-              <p>⏱️ Mỗi người có 30 phút để ghép các mảnh ghép</p>
+              <p>🧩 Ảnh trái tim sẽ được chia làm 2 phần cho 2 người chơi</p>
+              <p>⏱️ Mỗi người có 30 phút để ghép các mảnh ghép jigsaw</p>
               <p>🎯 Kéo thả các mảnh ghép vào đúng vị trí</p>
-              <p>💑 Khi cả 2 hoàn thành, tình yêu sẽ được ghép lại!</p>
+              <p>💑 Khi cả 2 hoàn thành, trái tim tình yêu sẽ được ghép lại!</p>
             </div>
             
             {imageLoaded && (
               <div className="mb-6">
-                <p className="text-sm text-muted-foreground mb-2">Ảnh gốc:</p>
+                <p className="text-sm text-muted-foreground mb-2">Ảnh trái tim cần ghép:</p>
                 <img
                   src={weddingImage}
-                  alt="Wedding"
+                  alt="Wedding Heart"
                   className="max-w-full h-auto rounded-lg shadow-soft mx-auto"
                   style={{ maxHeight: "200px" }}
                 />
@@ -269,7 +360,6 @@ export const PuzzleGame = () => {
 
       {gameState === "playing" && (
         <>
-          {/* Timer */}
           <div className="text-center mb-6">
             <div className="inline-flex items-center gap-3 bg-card px-6 py-3 rounded-full shadow-soft">
               <Clock className="w-6 h-6 text-primary" />
@@ -277,9 +367,7 @@ export const PuzzleGame = () => {
             </div>
           </div>
 
-          {/* Game boards */}
           <div className="grid md:grid-cols-2 gap-6 max-w-7xl mx-auto">
-            {/* Player 1 */}
             <PlayerBoard
               playerNumber={1}
               pieces={player1Pieces}
@@ -291,7 +379,6 @@ export const PuzzleGame = () => {
               imageRef={imageRef}
             />
 
-            {/* Player 2 */}
             <PlayerBoard
               playerNumber={2}
               pieces={player2Pieces}
@@ -304,7 +391,6 @@ export const PuzzleGame = () => {
             />
           </div>
 
-          {/* Submit button */}
           <div className="text-center mt-8">
             <Button onClick={handleSubmit} className="btn-romantic">
               <Trophy className="w-5 h-5 mr-2" />
@@ -318,7 +404,7 @@ export const PuzzleGame = () => {
         <div className="max-w-2xl mx-auto text-center animate-fade-in">
           <div className="player-card">
             <Heart className="w-24 h-24 mx-auto text-primary animate-heart-beat mb-4" />
-            <h2 className="font-serif text-2xl mb-2 text-foreground">Đang ghép lại tình yêu...</h2>
+            <h2 className="font-serif text-2xl mb-2 text-foreground">Đang ghép lại trái tim...</h2>
             <p className="text-muted-foreground">Hai mảnh ghép đang được kết nối 💕</p>
           </div>
         </div>
@@ -349,8 +435,12 @@ const PlayerBoard = ({
   imageRef,
 }: PlayerBoardProps) => {
   const availablePieces = pieces.filter((p) => p.currentPosition === null);
-  const pieceSize = 80;
-  const slotSize = 100;
+  const pieceSize = 90;
+  const slotSize = 110;
+
+  const pieceWidth = imageRef.current ? imageRef.current.width / GRID_COLS : 100;
+  const pieceHeight = imageRef.current ? imageRef.current.height / GRID_ROWS : 100;
+  const scale = pieceSize / Math.max(pieceWidth, pieceHeight);
 
   return (
     <div className="player-card animate-fade-in" style={{ animationDelay: `${playerNumber * 100}ms` }}>
@@ -361,7 +451,6 @@ const PlayerBoard = ({
         </h3>
       </div>
 
-      {/* Puzzle board */}
       <div className="mb-6">
         <p className="text-sm text-muted-foreground mb-2">Bảng ghép hình:</p>
         <div
@@ -385,13 +474,11 @@ const PlayerBoard = ({
                 onClick={() => piece && onRemove(index)}
               >
                 {piece && imageRef.current && (
-                  <div
-                    className="w-full h-full rounded-lg overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
-                    style={{
-                      backgroundImage: `url(${weddingImage})`,
-                      backgroundSize: `${imageRef.current.width * (slotSize / (imageRef.current.width / GRID_COLS))}px ${imageRef.current.height * (slotSize / (imageRef.current.height / GRID_ROWS))}px`,
-                      backgroundPosition: `-${piece.imageX * (slotSize / (imageRef.current.width / GRID_COLS))}px -${piece.imageY * (slotSize / (imageRef.current.height / GRID_ROWS))}px`,
-                    }}
+                  <JigsawPiece
+                    piece={piece}
+                    imageRef={imageRef}
+                    size={slotSize - 10}
+                    weddingImage={weddingImage}
                   />
                 )}
               </div>
@@ -400,32 +487,79 @@ const PlayerBoard = ({
         </div>
       </div>
 
-      {/* Available pieces */}
       <div>
         <p className="text-sm text-muted-foreground mb-2">Các mảnh ghép ({availablePieces.length} còn lại):</p>
-        <div className="flex flex-wrap gap-2 justify-center min-h-[100px] bg-muted/50 p-3 rounded-lg">
+        <div className="flex flex-wrap gap-3 justify-center min-h-[120px] bg-muted/50 p-3 rounded-lg">
           {availablePieces.map((piece) => (
             <div
               key={piece.id}
-              className="puzzle-piece shadow-soft"
-              style={{
-                width: pieceSize,
-                height: pieceSize,
-                backgroundImage: imageRef.current ? `url(${weddingImage})` : undefined,
-                backgroundSize: imageRef.current
-                  ? `${imageRef.current.width * (pieceSize / (imageRef.current.width / GRID_COLS))}px ${imageRef.current.height * (pieceSize / (imageRef.current.height / GRID_ROWS))}px`
-                  : undefined,
-                backgroundPosition: imageRef.current
-                  ? `-${piece.imageX * (pieceSize / (imageRef.current.width / GRID_COLS))}px -${piece.imageY * (pieceSize / (imageRef.current.height / GRID_ROWS))}px`
-                  : undefined,
-              }}
+              className="cursor-grab active:cursor-grabbing hover:scale-105 transition-transform"
               draggable
               onDragStart={() => onDragStart(piece)}
-            />
+            >
+              <JigsawPiece
+                piece={piece}
+                imageRef={imageRef}
+                size={pieceSize}
+                weddingImage={weddingImage}
+              />
+            </div>
           ))}
         </div>
       </div>
     </div>
+  );
+};
+
+interface JigsawPieceProps {
+  piece: PuzzlePiece;
+  imageRef: React.MutableRefObject<HTMLImageElement | null>;
+  size: number;
+  weddingImage: string;
+}
+
+const JigsawPiece = ({ piece, imageRef, size, weddingImage }: JigsawPieceProps) => {
+  if (!imageRef.current) return null;
+
+  const pieceWidth = imageRef.current.width / GRID_COLS;
+  const pieceHeight = imageRef.current.height / GRID_ROWS;
+  const tabW = pieceWidth * TAB_SIZE;
+  const tabH = pieceHeight * TAB_SIZE;
+  
+  // Calculate full size including tabs
+  const fullWidth = pieceWidth + tabW * 2;
+  const fullHeight = pieceHeight + tabH * 2;
+  const scale = size / Math.max(fullWidth, fullHeight);
+
+  const clipId = `clip-${piece.id}`;
+
+  return (
+    <svg
+      width={fullWidth * scale}
+      height={fullHeight * scale}
+      viewBox={`0 0 ${fullWidth} ${fullHeight}`}
+      style={{ filter: "drop-shadow(2px 2px 4px rgba(0,0,0,0.3))" }}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <path d={piece.clipPath} />
+        </clipPath>
+      </defs>
+      <image
+        href={weddingImage}
+        x={-piece.imageX}
+        y={-piece.imageY}
+        width={imageRef.current.width}
+        height={imageRef.current.height}
+        clipPath={`url(#${clipId})`}
+      />
+      <path
+        d={piece.clipPath}
+        fill="none"
+        stroke="hsl(var(--border))"
+        strokeWidth="2"
+      />
+    </svg>
   );
 };
 
